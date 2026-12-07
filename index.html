@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RGALVÃO SEGURANÇA ELETRÔNICA</title>
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RGALVÃO Segurança Eletrônica">
+<meta name="application-name" content="RGALVÃO Segurança Eletrônica">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<link rel="stylesheet" href="css/tailwind.css">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script src="js/vendor/chart.umd.js"></script>
+<script src="js/vendor/html2pdf.bundle.min.js"></script>
+
+<link rel="stylesheet" href="css/style.css">
+
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-darkbg dark:text-slate-100 min-h-screen transition-colors">
+
+<!-- Tela inicial: PIN e dados da empresa -->
+<div id="auth-screen" class="fixed inset-0 z-[200] bg-[#0a0a0a] overflow-y-auto" style="padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)">
+  <div class="min-h-full flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-md">
+      <div class="text-center mb-6">
+        <img id="auth-logo" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="w-28 h-28 rounded-full mx-auto border-2 border-gold-500 shadow-[0_0_30px_rgba(212,160,23,0.35)] object-cover bg-black">
+        <h1 class="mt-4 text-xl font-bold text-white tracking-wide">RGALVÃO <span class="text-gold-400 font-light">SEGURANÇA ELETRÔNICA</span></h1>
+        <p id="auth-sub" class="text-sm text-slate-400 mt-1"></p>
+      </div>
+
+      <div id="auth-unlock" class="hidden bg-darkcard border border-gold-600/40 rounded-2xl p-6 shadow-2xl">
+        <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">PIN de acesso</label>
+        <input type="password" id="pin-input" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter')authUnlock()" class="w-full border border-slate-600 rounded-lg p-3 text-center text-2xl tracking-[.5em] font-bold bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none">
+        <p id="auth-unlock-err" class="text-sm text-rose-400 font-medium mt-2 min-h-[1.25rem]"></p>
+        <button type="button" onclick="authUnlock()" class="w-full mt-2 px-4 py-3 bg-gold-600 hover:bg-gold-500 text-white rounded-xl font-bold shadow-md transition-colors">Entrar</button>
+        <button type="button" onclick="authToggleReset()" class="w-full mt-3 text-xs text-slate-400 hover:text-gold-400 underline">Esqueci meu PIN</button>
+        <div id="auth-reset-box" class="hidden mt-3 p-3 rounded-lg border border-rose-500/40 bg-rose-900/20 text-xs text-rose-200">
+          Para redefinir o PIN, é preciso apagar o PIN, os dados da empresa e todos os orçamentos salvos neste aparelho. Esta ação não pode ser desfeita.
+          <button type="button" onclick="authConfirmReset()" class="w-full mt-2 px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-bold">Apagar tudo e recomeçar</button>
+        </div>
+      </div>
+
+      <div id="auth-setup" class="hidden bg-darkcard border border-gold-600/40 rounded-2xl p-6 shadow-2xl space-y-3">
+        <h2 class="text-sm font-bold text-gold-400 uppercase tracking-wider">Dados da empresa</h2>
+        <div class="flex flex-col items-center gap-2 pb-1">
+          <label for="emp-logo-file" class="cursor-pointer group" title="Escolher logo">
+            <div class="w-28 h-28 rounded-full border-2 border-dashed border-gold-500 bg-slate-800 flex items-center justify-center overflow-hidden group-hover:bg-slate-700 transition-colors">
+              <img id="emp-logo-img" alt="" class="hidden w-full h-full object-cover">
+              <span id="emp-logo-ph" class="text-[11px] text-slate-400 text-center px-3 leading-tight font-semibold">+ Logo<br>da empresa<br>(opcional)</span>
+            </div>
+          </label>
+          <input type="file" id="emp-logo-file" accept="image/*" class="hidden" onchange="empLogoChosen(this)">
+          <button type="button" id="emp-logo-rm" onclick="empLogoRemove()" class="hidden text-xs text-slate-400 hover:text-rose-400 underline">Remover logo</button>
+        </div>
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Nome da empresa *</label><input type="text" id="emp-nome" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">CNPJ / CPF</label><input type="text" id="emp-doc" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Inscrição Estadual</label><input type="text" id="emp-ie" placeholder="ISENTO" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+        </div>
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Endereço completo</label><input type="text" id="emp-end" placeholder="Rua, número, bairro, cidade - UF, CEP" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Telefone</label><input type="text" id="emp-fone" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Instagram</label><input type="text" id="emp-insta" placeholder="@suaempresa" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+        </div>
+        <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">E-mail</label><input type="email" id="emp-email" class="w-full border border-slate-600 rounded-lg p-2.5 text-sm bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+        <h2 class="text-sm font-bold text-gold-400 uppercase tracking-wider pt-2">PIN de acesso</h2>
+        <p id="pin-hint" class="hidden text-xs text-slate-400">Deixe em branco para manter o PIN atual.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Criar PIN (4 a 6 números)</label><input type="password" id="pin-new" inputmode="numeric" maxlength="6" autocomplete="off" class="w-full border border-slate-600 rounded-lg p-2.5 text-center font-bold tracking-widest bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+          <div><label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Confirmar PIN</label><input type="password" id="pin-confirm" inputmode="numeric" maxlength="6" autocomplete="off" class="w-full border border-slate-600 rounded-lg p-2.5 text-center font-bold tracking-widest bg-slate-800 text-white focus:ring-2 focus:ring-gold-500 outline-none"></div>
+        </div>
+        <p id="auth-setup-err" class="text-sm text-rose-400 font-medium min-h-[1.25rem]"></p>
+        <div class="flex gap-2">
+          <button id="auth-cancel" type="button" onclick="authHide()" class="hidden px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold">Cancelar</button>
+          <button type="button" onclick="authSaveSetup()" class="flex-1 px-4 py-3 bg-gold-600 hover:bg-gold-500 text-white rounded-xl font-bold shadow-md transition-colors">Salvar e entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="custom-modal" class="fixed inset-0 bg-black/60 hidden flex-col items-center justify-center z-[100] px-4 backdrop-blur-sm">
+  <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 dark:border-slate-700">
+    <div class="flex items-center space-x-3 mb-4">
+      <div id="modal-icon" class="text-3xl"></div>
+      <h3 id="modal-title" class="text-xl font-bold text-slate-800 dark:text-white">Aviso</h3>
+    </div>
+    <p id="modal-message" class="mb-6 text-slate-600 dark:text-slate-300 font-medium"></p>
+    <div class="flex justify-end">
+      <button onclick="closeModal()" class="bg-slate-900 dark:bg-gold-600 hover:bg-slate-800 dark:hover:bg-gold-500 text-white px-6 py-2 rounded-xl font-semibold transition-colors shadow-md">Entendi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Margem por item -->
+<div id="margem-item-modal" class="fixed inset-0 bg-black/60 hidden flex-col items-center justify-center z-[105] px-4 backdrop-blur-sm">
+  <div class="bg-white dark:bg-darkcard rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-200 dark:border-slate-700">
+    <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-1">Margem por item</h3>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Escolha um item já lançado e defina o percentual de lucro só para ele.</p>
+    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Item lançado</label>
+    <select id="mi-select" onchange="onMargemItemSelect()" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-gold-500"></select>
+    <p id="mi-info" class="text-xs text-slate-500 dark:text-slate-400 mt-2 min-h-[1rem]"></p>
+    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 mt-3">Margem de lucro (%)</label>
+    <input type="number" id="mi-input" step="0.1" min="-99" max="1000" placeholder="Ex.: 30" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-gold-500">
+    <p id="mi-err" class="text-sm text-rose-500 font-medium mt-2 min-h-[1.25rem]"></p>
+    <div class="flex flex-wrap justify-end gap-2 mt-2">
+      <button onclick="removeMargemItem()" class="mr-auto px-3 py-2 text-xs text-slate-500 hover:text-rose-500 underline">Remover margem</button>
+      <button onclick="closeMargemItem()" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl font-semibold">Cancelar</button>
+      <button onclick="applyMargemItem()" class="px-5 py-2 bg-gold-600 hover:bg-gold-500 text-white rounded-xl font-semibold shadow-md">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Margem de lucro -->
+<div id="margem-modal" class="fixed inset-0 bg-black/60 hidden flex-col items-center justify-center z-[105] px-4 backdrop-blur-sm">
+  <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 dark:border-slate-700">
+    <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-1 flex items-center gap-2"><i class="fa-solid fa-percent text-emerald-500"></i> Margem de lucro</h3>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">O percentual é somado ao valor original de cada item, um por um. Informe 0 para voltar aos valores originais. Esta margem não aparece no PDF.</p>
+    <div class="relative mb-5">
+      <input type="number" id="margem-input" step="0.1" min="-99" placeholder="Ex.: 30" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-3 pr-10 text-lg font-bold focus:ring-2 focus:ring-emerald-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-white" onkeydown="if(event.key==='Enter')applyMargem()">
+      <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">%</span>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button onclick="closeMargem()" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl font-semibold">Cancelar</button>
+      <button onclick="applyMargem()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-semibold shadow-md">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Prévia do PDF -->
+<div id="pdf-preview" class="fixed inset-0 bg-slate-900/90 hidden flex-col z-[110]">
+  <div class="flex items-center justify-between gap-2 px-3 pb-3 bg-[#0a0a0a] border-b border-slate-800" style="padding-top:calc(env(safe-area-inset-top) + .75rem)">
+    <div class="text-white font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-file-pdf text-rose-400"></i> Prévia do PDF</div>
+    <div class="flex gap-2">
+      <button onclick="closePreview()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-bold">Fechar</button>
+      <button onclick="confirmDownloadPDF()" class="px-4 py-2 bg-gold-600 hover:bg-gold-500 text-white rounded-lg text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-download"></i> Baixar PDF</button>
+    </div>
+  </div>
+  <div id="pdf-preview-scroll" class="flex-1 overflow-auto p-3"><div id="pdf-preview-doc" class="mx-auto shadow-2xl" style="width:794px"></div></div>
+</div>
+
+<!-- Header -->
+<header class="bg-[#0a0a0a] shadow-lg sticky top-0 z-40 border-b-2 border-gold-500" style="padding-top:env(safe-area-inset-top)">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center h-20">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <button type="button" onclick="toggleMenu()" class="lg:hidden text-slate-200 hover:text-white hover:bg-slate-800 w-11 h-11 rounded-lg border border-slate-700 text-xl flex-none" title="Menu" aria-label="Abrir menu">☰</button>
+        <img id="logo-header" alt="RGALVÃO Segurança Eletrônica" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-[0_0_20px_rgba(212,160,23,0.35)] border-2 border-gold-500 object-cover bg-black" style="border-radius:50%">
+        <h1 class="mt-4 text-xl font-bold text-white tracking-wide">RGALVÃO <span class="text-gold-400 font-light">SEGURANÇA ELETRÔNICA</span></h1>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-3 flex-none">
+        <button id="theme-toggle" type="button" class="text-slate-400 hover:text-white hover:bg-slate-800 p-2 sm:p-2.5 rounded-lg transition-colors border border-slate-700" title="Alternar Tema">
+          <i id="theme-toggle-dark-icon" class="hidden fa-solid fa-moon text-lg"></i>
+          <i id="theme-toggle-light-icon" class="hidden fa-solid fa-sun text-lg"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="menu-backdrop" onclick="closeMenu()" class="fixed inset-0 bg-black/60 z-[55] hidden"></div>
+<aside id="side-menu" class="fixed top-0 left-0 bottom-0 w-64 z-[60] bg-[#0a0a0a] border-r-2 border-gold-500 flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-200" style="padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)">
+  <div class="h-20 flex items-center gap-3 px-4 border-b border-slate-800 flex-none">
+    <img id="logo-side" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" class="w-11 h-11 rounded-full border-2 border-gold-500 object-cover bg-black">
+    <span class="text-white font-bold text-sm leading-tight">RGALVÃO<br><span class="text-gold-400 font-light">SEGURANÇA ELETRÔNICA</span></span>
+  </div>
+  <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+    <button onclick="switchTab('orcamento')" id="btn-tab-orcamento" class="tab-btn active bg-slate-800 text-white shadow-inner w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-all flex items-center gap-3 whitespace-nowrap"><span class="text-lg w-6 text-center">📝</span>Orçamento</button>
+    <button onclick="switchTab('clientes')" id="btn-tab-clientes" class="tab-btn text-slate-400 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-all flex items-center gap-3 whitespace-nowrap"><span class="text-lg w-6 text-center">👥</span>Clientes</button>
+    <button onclick="switchTab('financeiro')" id="btn-tab-financeiro" class="tab-btn text-slate-400 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-all flex items-center gap-3 whitespace-nowrap"><span class="text-lg w-6 text-center">💼</span>Financeiro</button>
+    <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="tab-btn text-slate-400 w-full px-4 py-3 rounded-lg text-sm font-semibold hover:bg-slate-800 hover:text-white transition-all flex items-center gap-3 whitespace-nowrap"><span class="text-lg w-6 text-center">📊</span>Dashboard</button>
+  </nav>
+  <div class="p-3 border-t border-slate-800 space-y-1 flex-none">
+    <button type="button" onclick="closeMenu();openEmpresa()" class="w-full px-4 py-3 rounded-lg text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition-all flex items-center gap-3"><span class="text-lg w-6 text-center">⚙️</span>Empresa e PIN</button>
+    <button type="button" onclick="closeMenu();authLock()" class="w-full px-4 py-3 rounded-lg text-sm font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition-all flex items-center gap-3"><span class="text-lg w-6 text-center">🔒</span>Bloquear</button>
+  </div>
+</aside>
+
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+<datalist id="produtos-seguranca">
+  <option value="Câmera IP Wi-Fi Full HD"><option value="Câmera Bullet Analógica 1080p"><option value="Câmera Dome Infravermelho">
+  <option value="DVR 4 Canais Multi HD"><option value="DVR 8 Canais Multi HD"><option value="DVR 16 Canais Multi HD">
+  <option value="Motor de Portão Deslizante"><option value="Motor de Portão Basculante">
+  <option value="Fechadura Elétrica de Sobrepor"><option value="Fechadura Digital Biométrica">
+  <option value="Vídeo Porteiro Wi-Fi"><option value="Interfone Residencial"><option value="Central de Alarme Monitorada">
+  <option value="Sensor de Presença Infravermelho"><option value="Sensor Magnético para Porta/Janela">
+  <option value="Cabo Coaxial Bobina 100m"><option value="Cabo de Rede CAT5e"><option value="Fonte Chaveada 12V 5A">
+  <option value="Bateria Selada 12V 7Ah"><option value="Mão de Obra / Instalação">
+</datalist>
+
+<!-- ABA 1: ORÇAMENTO -->
+<section id="tab-orcamento" class="tab-content active">
+  <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors" id="pdf-area">
+
+    <div class="bg-slate-50 dark:bg-slate-800/50 p-5 border-b border-slate-200 dark:border-slate-700 flex flex-wrap justify-between items-center gap-4 hide-on-pdf">
+      <h2 class="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-pen-to-square text-slate-400 dark:text-slate-500"></i>
+        <span id="orc-title-label">Novo Orçamento</span>
+      </h2>
+      <div class="flex gap-2 w-full sm:w-auto">
+        <button onclick="cancelEdit()" id="btn-cancel-edit" class="hidden flex-1 sm:flex-none px-4 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-sm font-bold transition-colors">Cancelar Edição</button>
+        <button onclick="previewPDF()" class="flex-1 sm:flex-none px-4 py-2.5 bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-400 rounded-xl text-sm font-bold transition-colors border border-rose-200 dark:border-rose-800 flex items-center justify-center gap-2"><i class="fa-solid fa-file-pdf"></i> Prévia do PDF</button>
+        <button onclick="saveOrcamento()" class="flex-1 sm:flex-none px-6 py-2.5 bg-slate-900 dark:bg-gold-600 hover:bg-slate-800 dark:hover:bg-gold-500 text-white rounded-xl text-sm font-bold transition-colors shadow-md flex items-center justify-center gap-2"><i class="fa-solid fa-save"></i> Salvar</button>
+      </div>
+    </div>
+
+
+    <div class="p-6 sm:p-8">
+      <form id="orcamento-form" onsubmit="event.preventDefault();">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nº do Orçamento</label>
+            <input type="text" id="orc-numero" class="w-full border border-slate-200 dark:border-slate-600 rounded-lg p-2.5 text-sm outline-none border-print font-semibold text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-700/50" readonly>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Data</label>
+            <input type="date" id="orc-data" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Vendedor/Técnico</label>
+            <input type="text" id="orc-vendedor" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white" placeholder="Nome">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10 bg-slate-50 dark:bg-slate-800/50 p-5 rounded-xl border border-slate-100 dark:border-slate-700">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Cliente / Razão Social *</label>
+            <input type="text" id="cli-nome" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white" placeholder="Nome Completo">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">CPF / CNPJ</label>
+            <input type="text" id="cli-documento" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">WhatsApp / Fone *</label>
+            <input type="text" id="cli-fone" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print font-medium text-gold-600 dark:text-gold-400 bg-white dark:bg-slate-800" placeholder="(00) 00000-0000">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Endereço</label>
+            <input type="text" id="cli-endereco" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Bairro</label>
+            <input type="text" id="cli-bairro" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white">
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-grow">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Cidade</label>
+              <input type="text" id="cli-cidade" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white">
+            </div>
+            <div class="w-16">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">UF</label>
+              <input type="text" id="cli-uf" maxlength="2" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm uppercase text-center border-print bg-white dark:bg-slate-800 text-slate-800 dark:text-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-slate-400 dark:text-slate-500"></i> Produtos & Serviços</h3>
+          <div class="flex items-center gap-2 flex-wrap justify-end">
+            <span id="margem-label" class="hidden text-xs font-bold text-emerald-600 dark:text-emerald-400"></span>
+            <button type="button" onclick="openMargemItem()" class="px-3 py-1.5 bg-gold-50 dark:bg-gold-900/30 hover:bg-gold-100 dark:hover:bg-gold-900/60 text-gold-700 dark:text-gold-300 rounded-lg text-xs font-bold border border-gold-200 dark:border-gold-700/50 transition-colors mr-2">Margem por item</button><button type="button" onclick="openMargem()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm font-semibold transition-colors"><i class="fa-solid fa-percent"></i> Margem de lucro</button>
+            <button type="button" onclick="addInvoiceItem()" class="hide-on-pdf px-3 py-1.5 bg-gold-50 dark:bg-gold-900/30 hover:bg-gold-100 dark:hover:bg-gold-900/60 text-gold-700 dark:text-gold-400 border border-gold-200 dark:border-gold-800 rounded-lg text-sm font-semibold transition-colors"><i class="fa-solid fa-plus"></i> Adicionar</button></div>
+        </div>
+
+        <div class="overflow-x-auto mb-8 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+          <table class="w-full text-left border-collapse bg-white dark:bg-darkcard">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="p-3 w-16 text-center">Img</th>
+                <th class="p-3">Descrição (Selecione ou Digite)</th>
+                <th class="p-3 w-24 text-center">Qtd</th>
+                <th class="p-3 w-32 text-right">Valor Un.</th>
+                <th class="p-3 w-32 text-right">Total</th>
+                <th class="p-3 w-10 hide-on-pdf"></th>
+              </tr>
+            </thead>
+            <tbody id="items-table-body" class="divide-y divide-slate-100 dark:divide-slate-700/50"></tbody>
+          </table>
+        </div>
+
+        <div class="mb-8 bg-slate-50 dark:bg-slate-800/50 p-5 rounded-xl border border-slate-100 dark:border-slate-700">
+          <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-4 flex items-center gap-2"><i class="fa-solid fa-qrcode text-slate-400 dark:text-slate-500"></i> Recebimento via PIX</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Chave PIX (CPF/CNPJ, e-mail, telefone ou aleatória)</label>
+              <input type="text" id="pix-chave" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-gold-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-white" placeholder="Digite a chave PIX">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">QR Code do PIX (imagem)</label>
+              <div class="flex items-center gap-3 flex-wrap">
+                <div id="pix-qr-box" class="flex items-center gap-3"></div>
+                <button type="button" onclick="document.getElementById('pix-qr-file').click()" class="px-3 py-2 bg-gold-50 dark:bg-gold-900/30 hover:bg-gold-100 dark:hover:bg-gold-900/60 text-gold-700 dark:text-gold-400 border border-gold-200 dark:border-gold-800 rounded-lg text-sm font-semibold"><i class="fa-solid fa-upload"></i> Inserir QR Code</button>
+                <input type="file" id="pix-qr-file" accept="image/*" class="hidden" onchange="setPixQr(this)">
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-3">A chave e o QR Code ficam lembrados para os próximos orçamentos neste aparelho.</p>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-6 justify-between bg-[#111827] dark:bg-[#090c10] text-white p-6 rounded-2xl shadow-lg border border-slate-800">
+          <div class="flex-1 w-full max-w-sm space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Status do Orçamento</label>
+              <select id="orc-status" class="w-full border border-slate-700 bg-slate-800 text-white rounded-lg p-3 text-sm focus:ring-2 focus:ring-gold-500 outline-none appearance-none font-medium">
+                <option value="AGUARDANDO LIBERAÇÃO">⏳ AGUARDANDO LIBERAÇÃO</option>
+                <option value="LIBERADO">✅ LIBERADO</option>
+                <option value="REALIZADO">🛠️ REALIZADO (Instalado)</option>
+                <option value="PENDENTE DE PAGAMENTO">⚠️ PENDENTE DE PAGAMENTO</option>
+                <option value="PAGO PARCIAL">🪙 PAGO PARCIAL</option>
+                <option value="PAGO TOTAL">💰 PAGO TOTAL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-400 uppercase mb-1.5">Forma de Pagamento</label>
+              <select id="orc-pagamento" class="w-full border border-slate-700 bg-slate-800 text-white rounded-lg p-3 text-sm focus:ring-2 focus:ring-gold-500 outline-none appearance-none font-medium">
+                <option value="A Combinar">A Combinar</option>
+                <option value="PIX">PIX</option>
+                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                <option value="Cartão de Débito">Cartão de Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Boleto">Boleto Bancário</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex-1 w-full max-w-sm flex flex-col justify-center space-y-4 bg-slate-800/50 p-5 rounded-xl border border-slate-700">
+            <div class="flex justify-between items-center">
+              <span class="text-sm font-medium text-slate-300">Valor Total</span>
+              <span class="text-xl font-black text-white">R$ <span id="display-total">0.00</span></span>
+            </div>
+            <div class="flex justify-between items-center hide-on-pdf">
+              <span class="text-sm font-medium text-slate-300">Valor Pago (Entrada)</span>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">R$</span>
+                <input type="number" id="input-pago" step="0.01" min="0" value="0.00" class="w-32 bg-slate-700 border border-slate-600 rounded-lg p-2 pl-8 text-right text-sm font-bold text-white focus:ring-2 focus:ring-emerald-400 outline-none" oninput="calculateTotals()">
+              </div>
+            </div>
+            <div class="flex justify-between items-center pt-3 border-t border-slate-700">
+              <span class="text-sm font-bold text-slate-300">Restante a Pagar</span>
+              <span class="text-2xl font-black text-emerald-400">R$ <span id="display-restante">0.00</span></span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ABA 2: CLIENTES -->
+<section id="tab-clientes" class="tab-content">
+  <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="bg-slate-50 dark:bg-slate-800/50 p-6 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-4 justify-between items-center">
+      <div>
+        <h2 class="text-xl font-bold text-slate-800 dark:text-white">Histórico de Orçamentos e Clientes</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Gerencie os registros salvos neste aparelho.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="exportBackup()" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-download"></i> Exportar backup</button>
+        <button onclick="document.getElementById('import-file').click()" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-upload"></i> Importar</button>
+        <input type="file" id="import-file" accept="application/json,.json" class="hidden" onchange="importBackup(this)">
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-100 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+            <th class="p-4 font-bold">Cliente / Orçamento</th>
+            <th class="p-4 font-bold">Contato Rápido</th>
+            <th class="p-4 font-bold">Status</th>
+            <th class="p-4 font-bold text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="clientes-list" class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ABA 3: FINANCEIRO -->
+<section id="tab-financeiro" class="tab-content">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+    <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-6 relative overflow-hidden">
+      <div class="absolute right-[-10px] top-[-10px] text-slate-100 dark:text-slate-800/50 text-6xl"><i class="fa-solid fa-coins"></i></div>
+      <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 relative z-10">Faturamento Bruto</p>
+      <h3 class="text-3xl font-black text-slate-800 dark:text-white relative z-10" id="fin-total-vendido">R$ 0,00</h3>
+    </div>
+    <div class="bg-emerald-50 dark:bg-emerald-900/20 rounded-2xl shadow-md border border-emerald-100 dark:border-emerald-800/30 p-6 relative overflow-hidden">
+      <div class="absolute right-[-10px] top-[-10px] text-emerald-100 dark:text-emerald-800/30 text-6xl"><i class="fa-solid fa-check-double"></i></div>
+      <p class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-2 relative z-10">Valor em Caixa (Pago)</p>
+      <h3 class="text-3xl font-black text-emerald-700 dark:text-emerald-300 relative z-10" id="fin-total-pago">R$ 0,00</h3>
+    </div>
+    <div class="bg-rose-50 dark:bg-rose-900/20 rounded-2xl shadow-md border border-rose-100 dark:border-rose-800/30 p-6 relative overflow-hidden">
+      <div class="absolute right-[-10px] top-[-10px] text-rose-100 dark:text-rose-800/30 text-6xl"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+      <p class="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider mb-2 relative z-10">A Receber (Restante)</p>
+      <h3 class="text-3xl font-black text-rose-700 dark:text-rose-300 relative z-10" id="fin-total-restante">R$ 0,00</h3>
+    </div>
+  </div>
+  <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="bg-slate-50 dark:bg-slate-800/50 p-5 border-b border-slate-200 dark:border-slate-700"><h2 class="text-lg font-bold text-slate-800 dark:text-white">Detalhamento Financeiro</h2></div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-slate-100 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+            <th class="p-4 font-bold">Data</th><th class="p-4 font-bold">Cliente</th><th class="p-4 font-bold">Pagamento</th><th class="p-4 font-bold">Status</th>
+            <th class="p-4 font-bold text-right">Total</th>
+            <th class="p-4 font-bold text-right text-emerald-600 dark:text-emerald-400">Pago</th>
+            <th class="p-4 font-bold text-right text-rose-600 dark:text-rose-400">Restante</th>
+          </tr>
+        </thead>
+        <tbody id="financeiro-list" class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ABA 4: DASHBOARD -->
+<section id="tab-dashboard" class="tab-content">
+  <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h2 class="text-2xl font-black text-slate-800 dark:text-white">Business Intelligence</h2>
+      <p class="text-slate-500 dark:text-slate-400">Visão analítica gerencial dos seus orçamentos.</p>
+    </div>
+    <div class="bg-slate-900 dark:bg-gold-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow flex items-center gap-2"><i class="fa-solid fa-robot text-gold-400 dark:text-white"></i> Insights Ativos</div>
+  </div>
+
+  <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-5 mb-6">
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+      <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-filter text-slate-400"></i> Filtros</h3>
+      <div class="flex items-center gap-3">
+        <span id="dash-count" class="text-xs font-bold text-slate-500 dark:text-slate-400"></span>
+        <button onclick="clearDashFilters()" class="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-bold">Limpar filtros</button>
+      </div>
+    </div>
+    <div id="dash-filtros" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+    <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-4"><p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Orçamentos</p><h3 class="text-2xl font-black text-slate-800 dark:text-white" id="kpi-qtd">0</h3></div>
+    <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-4"><p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Faturamento</p><h3 class="text-xl font-black text-slate-800 dark:text-white" id="kpi-fat">R$ 0,00</h3></div>
+    <div class="bg-emerald-50 dark:bg-emerald-900/20 rounded-2xl shadow-md border border-emerald-100 dark:border-emerald-800/30 p-4"><p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Recebido</p><h3 class="text-xl font-black text-emerald-700 dark:text-emerald-300" id="kpi-pago">R$ 0,00</h3></div>
+    <div class="bg-rose-50 dark:bg-rose-900/20 rounded-2xl shadow-md border border-rose-100 dark:border-rose-800/30 p-4"><p class="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase">A receber</p><h3 class="text-xl font-black text-rose-700 dark:text-rose-300" id="kpi-receber">R$ 0,00</h3></div>
+    <div class="bg-white dark:bg-darkcard rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-4 col-span-2 lg:col-span-1"><p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Ticket médio</p><h3 class="text-xl font-black text-slate-800 dark:text-white" id="kpi-ticket">R$ 0,00</h3></div>
+  </div>
+
+  <div class="bg-gradient-to-r from-gold-50 to-gold-50 dark:from-slate-800 dark:to-slate-800 border border-gold-100 dark:border-slate-700 rounded-2xl p-6 mb-8 shadow-sm">
+    <h3 class="text-sm font-bold text-gold-800 dark:text-gold-400 uppercase tracking-wider mb-4 flex items-center gap-2"><i class="fa-solid fa-lightbulb text-yellow-500 text-lg"></i> Resumo Estratégico</h3>
+    <ul id="ai-insights-list" class="space-y-3 text-slate-700 dark:text-slate-300 font-medium"></ul>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700">
+      <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase mb-4 text-center">Status dos Orçamentos</h3>
+      <div class="relative h-64 w-full flex justify-center"><canvas id="chart-status"></canvas></div>
+    </div>
+    <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700">
+      <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase mb-4 text-center">Formas de Pagamento Preferidas</h3>
+      <div class="relative h-64 w-full flex justify-center"><canvas id="chart-pagamentos"></canvas></div>
+    </div>
+    <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 lg:col-span-2">
+      <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase mb-4 text-center">Faturado x Recebido por Mês</h3>
+      <div class="relative h-72 w-full"><canvas id="chart-mensal"></canvas></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="js/logo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
